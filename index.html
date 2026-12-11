@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM Big Data</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #fff; color: #111;
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #555; font-size: 15px; margin: 0 0 24px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 24px 0 8px; }
+  .choix { display: grid; gap: 10px; margin-top: 8px; }
+  button {
+    font: inherit; color: #111; background: #fff;
+    border: 1.5px solid #bbb; border-radius: 10px;
+    padding: 14px 16px; text-align: left; width: 100%; cursor: pointer;
+  }
+  button:active { background: #f2f2f2; }
+  .big { font-size: 17px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; }
+  .opt .letter { font-weight: 700; min-width: 18px; }
+  .opt.good { border-color: #17692e; background: #e7f6ea; }
+  .opt.bad { border-color: #a11d1d; background: #fbe9e9; }
+  .opt[disabled] { opacity: 1; cursor: default; }
+  .bar { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: #555; margin-bottom: 10px; }
+  .score { font-variant-numeric: tabular-nums; }
+  .qtext { font-size: 19px; font-weight: 600; margin: 6px 0 16px; }
+  .fb { margin-top: 16px; padding: 14px 16px; border-left: 4px solid #bbb; background: #f7f7f7; font-size: 16px; }
+  .fb.good { border-color: #17692e; }
+  .fb.bad { border-color: #a11d1d; }
+  .fb b { display: block; margin-bottom: 4px; }
+  .next { margin-top: 18px; background: #111; color: #fff; border-color: #111; text-align: center; font-weight: 600; }
+  .next:active { background: #333; }
+  .final { font-size: 20px; font-weight: 700; margin: 8px 0 4px; }
+  .list { list-style: none; padding: 0; margin: 12px 0 0; }
+  .list li { border-top: 1px solid #ddd; padding: 14px 0; }
+  .list .q { font-weight: 600; margin-bottom: 6px; }
+  .list .a { color: #17692e; font-weight: 600; }
+  .list .e { color: #444; font-size: 15px; margin-top: 4px; }
+  .back { margin-top: 22px; }
+  .hint { color: #666; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1>QCM Big Data</h1>
+    <p class="sub">Chapitres I à IV pour l'examen, chapitre V en bonus.</p>
+    <h2>Choisis ce que tu veux réviser</h2>
+    <div class="choix" id="filtres"></div>
+    <p class="hint" id="compte"></p>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="bar">
+      <span id="prog">Question 1 / 1</span>
+      <span class="score" id="score">0 bonne réponse</span>
+    </div>
+    <div class="qtext" id="qtext"></div>
+    <div class="choix" id="options"></div>
+    <div class="fb" id="fb" hidden></div>
+    <button class="next" id="next" hidden>Question suivante</button>
+  </section>
+
+  <section id="end" hidden>
+    <h1>Terminé</h1>
+    <p class="final" id="final"></p>
+    <p class="sub" id="finalSub"></p>
+    <h2 id="reviewTitle">À revoir</h2>
+    <ul class="list" id="review"></ul>
+    <button class="big back" id="restart">Recommencer</button>
+  </section>
+</main>
+
+<script>
+const QUESTIONS = [
+{ch:1,q:"Que désigne le Big Data dans le cours ?",o:["Des fichiers dont la taille dépasse un téraoctet","Des méthodes et des technologies pour collecter, stocker et analyser des données que les méthodes habituelles ne suffisent plus à traiter","Uniquement des données non structurées, comme des vidéos","Un serveur unique très puissant"],a:1,e:"Le cours le dit clairement : le Big Data n'est pas une question de taille, mais de méthodes et de technologies."},
+{ch:1,q:"Dans quel ordre le cours présente-t-il les 5 V ?",o:["Volume, variété, vélocité, véracité, valeur","Valeur, volume, vitesse, variété, véracité","Volume, vélocité, valeur, variété, véracité","Variété, volume, véracité, vélocité, valeur"],a:0,e:"Volume, variété, vélocité, véracité, valeur : c'est l'ordre à retenir."},
+{ch:1,q:"Que mesure la vélocité ?",o:["La quantité de données à stocker","La vitesse d'arrivée et de traitement des données","La fiabilité des données","Le nombre de sources différentes"],a:1,e:"Exemple du cours : des clics en continu, pour repérer les échecs de paiement dans le délai utile à l'action."},
+{ch:1,q:"Que mesure la véracité ?",o:["La vitesse de traitement","La fiabilité des données","L'utilité pour décider","Le nombre de formats acceptés"],a:1,e:"Commandes en double, montants manquants, dates fausses : il faut contrôler avant de calculer."},
+{ch:1,q:"Que mesure la valeur ?",o:["Le volume stocké","La qualité du format","L'utilité des données pour décider","La vitesse du réseau"],a:2,e:"Exemple du cours : savoir quel produit réapprovisionner, et quand."},
+{ch:1,q:"Que mesure la variété ?",o:["La diversité des formats et des structures","Le nombre d'utilisateurs","La fréquence d'arrivée","La taille des enregistrements"],a:0,e:"Une table, du JSON et du texte libre dans le même système, c'est la variété."},
+{ch:1,q:"Que mesure le volume ?",o:["La vitesse d'arrivée des données","La quantité à stocker et à traiter","Le nombre de champs par enregistrement","La fiabilité des sources"],a:1,e:"Une boutique en ligne garde des années de commandes : on dépasse la mémoire d'une seule machine."},
+{ch:1,q:"Qu'est-ce qu'une donnée structurée ?",o:["Des données sans aucun format","Des données dont le schéma est défini, comme une table de commandes","Des données avec des champs identifiables mais une organisation variable","Des images et des enregistrements audio"],a:1,e:"Un schéma défini à l'avance : c'est la structure classique des tables."},
+{ch:1,q:"Qu'est-ce qu'une donnée semi-structurée ?",o:["Une table avec un schéma fixe","Des champs identifiables mais une organisation variable, comme un événement JSON","Un fichier texte sans aucune balise","Une image satellite"],a:1,e:"Les champs sont identifiables, mais l'organisation varie d'un enregistrement à l'autre."},
+{ch:1,q:"Qu'est-ce qu'une donnée non structurée ?",o:["Une table sans clé primaire","Des données sans lignes ni colonnes : image, audio, texte libre","Un JSON imbriqué","Un fichier CSV"],a:1,e:"Ni lignes ni colonnes : c'est le cas d'une image, d'un audio ou d'un texte libre."},
+{ch:1,q:"Le cours range quatre métiers. Lequel correspond à « un modèle qui prédit une probabilité de retour » ?",o:["La Business Intelligence","Le Data Mining","Le Machine Learning","Le Big Data"],a:2,e:"Le Machine Learning produit un modèle qui prédit ; la BI fait des tableaux de bord, le Data Mining des groupes de clients."},
+{ch:1,q:"Dans l'approche Big Data, où va le calcul ?",o:["Les données vont vers le calcul","Le calcul va vers les données","Les deux restent sur un serveur central","Le calcul reste dans la mémoire du client"],a:1,e:"Le calcul va vers les données : c'est le principe de localité, opposé à l'approche classique."},
+{ch:1,q:"Quel rapport le cours établit-il entre Big Data et intelligence artificielle ?",o:["L'IA remplace le Big Data","Il faut des ensembles de données étendus pour l'IA, et les deux se justifient l'un l'autre","Le Big Data se passe très bien de l'IA","L'IA ne sert qu'aux images"],a:1,e:"Sans l'IA, le Big Data sert à peu de chose ; pour l'IA, il faut de grands ensembles de données."},
+{ch:1,q:"Quel exemple d'application le cours associe-t-il à la banque et à l'assurance ?",o:["La recommandation musicale","La détection de fraude","Le calcul de la météo","La gestion des stocks de carburant"],a:1,e:"La détection de fraude, aux côtés de la santé, du commerce, du transport, de l'énergie et des télécoms."},
+{ch:2,q:"Un disque lit 1 téraoctet à 200 mégaoctets par seconde. Combien de temps prend la lecture ?",o:["Environ 50 secondes","Environ 8 minutes","Environ 83 minutes","Environ 5 heures"],a:2,e:"1 To à 200 Mo/s, c'est environ 83 minutes : le premier chiffre du cours."},
+{ch:2,q:"Cent disques lisent 10 gigaoctets chacun en parallèle. Combien de temps pour l'ensemble ?",o:["Environ 50 secondes","Environ 83 minutes","Environ 10 minutes","Environ 5 secondes"],a:0,e:"Même quantité de données, mais le temps passe de plus d'une heure à environ 50 secondes."},
+{ch:2,q:"Quelles sont les trois raisons qui limitent une seule machine ?",o:["Le prix, la chaleur, le bruit","La capacité, le débit du disque, le point unique de défaillance","Le système d'exploitation, le langage, le réseau","Le nombre d'utilisateurs, la licence, la sauvegarde"],a:1,e:"Capacité de stockage, mémoire et processeur limités, débit du disque qui progresse moins vite que les données, et un seul point de défaillance."},
+{ch:2,q:"Qu'est-ce qu'un système distribué ?",o:["Un serveur découpé en plusieurs disques","Un ensemble de machines autonomes, appelées nœuds, qui coopèrent pour fournir un service ou réaliser un calcul","Un logiciel installé sur un poste de travail","Un réseau de sauvegarde"],a:1,e:"C'est la définition du cours, mot pour mot : des nœuds autonomes qui coopèrent."},
+{ch:2,q:"Quelle est la différence entre stockage distribué et calcul distribué ?",o:["Aucune, ce sont deux noms du même mécanisme","Le stockage répartit les fichiers entre les nœuds, le calcul répartit l'exécution des traitements","Le stockage est local, le calcul est toujours centralisé","Le calcul distribué ne concerne que le machine learning"],a:1,e:"Deux répartitions différentes : où je conserve les données, et où j'exécute le calcul."},
+{ch:2,q:"Quatre nœuds comptent 240 000, 260 000, 250 000 et 250 000 visites. Quel est le total ?",o:["900 000 visites","1 000 000 de visites","1 200 000 visites","960 000 visites"],a:1,e:"L'exemple guidé du cours : on additionne les quatre résultats et on obtient 1 million de visites."},
+{ch:2,q:"Dans le modèle maître et travailleur, que fait le maître ?",o:["Il stocke toutes les données","Il répartit les tâches, suit leur exécution et connaît l'emplacement des données","Il exécute les calculs les plus lourds","Il remplace les travailleurs en cas de panne"],a:1,e:"Les travailleurs stockent les données et exécutent les calculs ; le maître coordonne."},
+{ch:2,q:"Dans Hadoop, qui joue le rôle du maître et qui joue les travailleurs ?",o:["Le NameNode est le maître, les DataNodes sont les travailleurs","Les DataNodes sont les maîtres, le NameNode est le travailleur","Les deux rôles sont tenus par le même processus","Le client est le maître"],a:0,e:"Le cours le rappelle en partie 2 puis en partie 4 : NameNode maître, DataNodes travailleurs."},
+{ch:2,q:"Que dit le principe de localité ?",o:["On déplace le calcul vers les données, et pas les données vers le calcul","On copie les données sur chaque machine","On centralise les données pour aller plus vite","On compresse les données avant de les envoyer"],a:0,e:"Le réseau est beaucoup plus lent que la mémoire : on déplace le calcul vers les données."},
+{ch:2,q:"Qu'est-ce que la scalabilité horizontale ?",o:["Ajouter de la mémoire et des processeurs à une seule machine","Ajouter des machines, par exemple passer de quatre à huit nœuds","Réduire le nombre de serveurs","Changer de système d'exploitation"],a:1,e:"C'est le scale out, au cœur des architectures Big Data, avec des machines ordinaires peu coûteuses."},
+{ch:2,q:"Quelles sont les limites de la scalabilité verticale ?",o:["Le coût, le plafond matériel et le point unique de défaillance","La lenteur du réseau uniquement","L'absence de sauvegarde","La difficulté à écrire du code"],a:0,e:"On ajoute de la mémoire et des processeurs à une seule machine, mais le coût, le plafond et le point unique restent."},
+{ch:2,q:"Le partitionnement par plage, c'est quoi ?",o:["Calculer une fonction de la clé puis prendre le reste","Chaque partition regroupe un intervalle de valeurs, par exemple les ventes par mois","Répartir les données au hasard","Copier chaque ligne sur trois nœuds"],a:1,e:"Par plage : janvier, février, mars. Une requête sur un mois ne lit qu'une seule partition."},
+{ch:2,q:"Avec le hachage sur quatre nœuds, sur quel nœud va l'identifiant client 101 ?",o:["Le nœud 0","Le nœud 1","Le nœud 2","Le nœud 3"],a:1,e:"Le nœud, c'est l'identifiant modulo 4 : 101 donne 1, puis 102 donne 2, 103 donne 3, 104 donne 0."},
+{ch:2,q:"Qu'est-ce que le skew ?",o:["Une panne de disque fréquente","Le déséquilibre quand un nœud reçoit presque tout le travail","Une copie supplémentaire des données","Un format de stockage"],a:1,e:"Répartir par pays est inefficace si 90 % des ventes viennent d'un seul pays ; décembre peut aussi créer du skew."},
+{ch:2,q:"À grande échelle, quelle est l'ordre de grandeur de la panne d'un disque ?",o:["Une panne tous les trois ans par disque, donc environ une panne par jour sur 1000 disques","Une panne par siècle sur un cluster","Aucune panne si les disques sont neufs","Une panne par minute sur 10 disques"],a:0,e:"Un disque tombe environ une fois tous les trois ans ; un cluster de 1000 disques connaît environ une panne par jour."},
+{ch:3,q:"Dans le virement de 1 000 dirhams du compte A vers le compte B, que garantit l'atomicité ?",o:["Que le virement est toujours validé","Que le débit de A et le crédit de B ont lieu ensemble, ou pas du tout","Que le solde ne devient pas négatif","Que le virement survit à une coupure de courant"],a:1,e:"Atomicité, tout ou rien : les deux écritures ont lieu ensemble, ou aucune."},
+{ch:3,q:"Que garantit l'isolation dans ACID ?",o:["Que les transactions ne se gênent pas : deux virements simultanés ne se mélangent pas","Que la transaction est écrite sur trois disques","Que les règles métier restent respectées","Que la transaction est rapide"],a:0,e:"Isolation : les transactions concurrentes ne se mélangent pas."},
+{ch:3,q:"Que garantit la durabilité ?",o:["Que la transaction est visible tout de suite","Qu'une transaction validée n'est jamais perdue, même après une coupure de courant","Que la transaction est compressée","Qu'elle est répliquée sur trois nœuds"],a:1,e:"Durabilité : une transaction validée survit à une coupure de courant."},
+{ch:3,q:"Quel exemple le cours donne-t-il du schéma rigide du relationnel ?",o:["Ajouter une colonne coûte cher en mémoire","Ajouter un champ réseaux sociaux à 50 millions de clients modifie toute la table","Les jointures sont interdites au-delà de trois tables","Il faut recréer la base chaque nuit"],a:1,e:"Toute nouvelle colonne modifie toute la table : c'est la limite du schéma rigide."},
+{ch:3,q:"Que veut dire NoSQL ?",o:["No SQL, sans SQL du tout","Not only SQL, pas seulement SQL","New SQL","Non optimisé SQL"],a:1,e:"Not only SQL : d'autres modèles de base, en complément du relationnel et pas à sa place."},
+{ch:3,q:"Quels repères historiques le cours cite-t-il pour NoSQL ?",o:["BigTable en 2006, Dynamo en 2007, le terme se répand à partir de 2009","MySQL en 1995, PostgreSQL en 1996","MongoDB en 2004, Cassandra en 2005","Hadoop en 2008, Spark en 2009"],a:0,e:"Google BigTable 2006, Amazon Dynamo 2007, et le terme qui se répand à partir de 2009."},
+{ch:3,q:"Quelles bases le cours donne-t-il comme exemples de clé-valeur ?",o:["MongoDB et Couchbase","Redis et Amazon DynamoDB","HBase et Cassandra","Neo4j"],a:1,e:"Clé-valeur : Redis et Amazon DynamoDB, pour les sessions, les paniers et les compteurs."},
+{ch:3,q:"Une famille de colonnes, un capteur 12 et une date : quels exemples le cours associe-t-il à ce modèle ?",o:["MongoDB et Couchbase","HBase et Cassandra","Redis et DynamoDB","Neo4j"],a:1,e:"Colonne : HBase et Cassandra, pour les mesures de capteurs en continu et les séries temporelles."},
+{ch:3,q:"Quel est l'exemple de base graphe dans le cours ?",o:["Neo4j","Cassandra","Couchbase","HBase"],a:0,e:"Neo4j, pour les amis des amis, la recommandation et la fraude."},
+{ch:3,q:"En MongoDB, une table du relationnel devient…",o:["Un champ","Une collection","Un document","Un index"],a:1,e:"Table devient collection, ligne devient document, colonne devient champ, clé primaire devient _id."},
+{ch:3,q:"Quand faut-il imbriquer plutôt que référencer ?",o:["Quand les données sont lues ensemble et qu'il y a peu d'éléments liés","Quand il y a des milliers d'avis par produit","Quand les données sont partagées par plusieurs documents","Quand le document dépasse 16 mégaoctets"],a:0,e:"On imbrique pour l'adresse d'un client ou les lignes d'une commande ; on référence quand beaucoup d'éléments sont liés ou partagés."},
+{ch:3,q:"Dans un replica set MongoDB, que se passe-t-il si le nœud primaire tombe ?",o:["Les secondaires élisent automatiquement un nouveau primaire","Le cluster s'arrête jusqu'à une intervention","Les données sont perdues","Le primaire redémarre seul en quelques heures"],a:0,e:"Le primaire reçoit les écritures, les secondaires gardent des copies et élisent un nouveau primaire."},
+{ch:3,q:"Que dit le cours sur le théorème CAP ?",o:["On choisit deux propriétés sur trois, librement","P est obligatoire, et le vrai choix se fait entre C et A","On peut avoir les trois si le réseau est bon","C et A ne sont jamais en conflit"],a:1,e:"Les coupures réseau finissant toujours par arriver, P n'est pas négociable : le choix réel est entre cohérence et disponibilité."},
+{ch:3,q:"Quels exemples le cours donne-t-il pour CP et pour AP ?",o:["CP : HBase et MongoDB ; AP : Cassandra et Amazon DynamoDB","CP : Cassandra et Redis ; AP : Neo4j et HBase","CP : MySQL et Oracle ; AP : MongoDB et Couchbase","CP : Kafka et Spark ; AP : HDFS et YARN"],a:0,e:"CP pour le stock, les réservations, les comptes ; AP pour les réseaux sociaux, les compteurs, les catalogues."},
+{ch:4,q:"Quel est le rôle de chacun dans Hadoop ?",o:["HDFS calcule, YARN stocke, MapReduce distribue","HDFS stocke, YARN distribue les ressources, MapReduce calcule","HDFS distribue, YARN calcule, MapReduce stocke","Les trois font la même chose"],a:1,e:"Trois rôles distincts que le cours ne mélange jamais : stocker, attribuer les ressources, calculer."},
+{ch:4,q:"Un fichier de 300 Mio est stocké avec des blocs de 128 Mio. Combien de blocs ?",o:["Deux blocs de 150 Mio","Trois blocs : 128, 128 et 44 Mio","Un seul bloc de 300 Mio","Quatre blocs de 75 Mio"],a:1,e:"Le dernier bloc n'occupe que la place nécessaire : 128 + 128 + 44."},
+{ch:4,q:"Quatre blocs avec un facteur de réplication de 3, cela fait combien de copies de bloc ?",o:["4 copies","7 copies","12 copies","16 copies"],a:2,e:"Chaque bloc a trois répliques sur des machines distinctes : 4 × 3 = 12."},
+{ch:4,q:"Que fait le NameNode ?",o:["Il conserve les blocs de données","Il gère l'arborescence, les fichiers, les blocs et leurs emplacements","Il exécute les tâches MapReduce","Il attribue les conteneurs YARN"],a:1,e:"Le NameNode coordonne le stockage : il connaît les emplacements, les DataNodes conservent les blocs."},
+{ch:4,q:"Le schéma de placement du cours place le bloc B1 sur quelles machines ?",o:["R1N4, R2N5 et R2N1","Trois machines du même rack R1","R1N1, R1N2 et R1N3","Un seul DataNode, avec trois copies sur le même disque"],a:0,e:"Trois machines dans deux racks : ça équilibre la tolérance aux pannes et le coût des transferts réseau."},
+{ch:4,q:"Que peut-on dire du Secondary NameNode ?",o:["C'est un NameNode de secours qui prend la main automatiquement","Il fait des checkpoints en combinant FSImage et EditLog, mais ce n'est pas un secours automatique","Il remplace les DataNodes défaillants","Il stocke les blocs de données"],a:1,e:"Erreur classique : la vraie reprise, c'est l'architecture haute disponibilité avec un NameNode actif et un standby synchronisé."},
+{ch:4,q:"Un nœud propose 16 Gio et 4 vcores. L'Application Master prend 2 Gio et 1 vcore, et une tâche exige 2 Gio et 1 vcore. Combien de tâches simultanées ?",o:["Sept tâches","Trois tâches","Quatre tâches","Une tâche"],a:1,e:"Il reste 14 Gio et 3 vcores : 14 divisé par 2 fait 7, mais il n'y a que 3 vcores, donc trois tâches."},
+{ch:4,q:"Quels sont les trois temps de MapReduce ?",o:["Map, Shuffle and Sort, Reduce","Split, Cache, Merge","Driver, Executor, Task","Input, Output, Commit"],a:0,e:"Map transforme les enregistrements en paires clé-valeur, le Shuffle and Sort regroupe par clé, Reduce calcule."},
+{ch:4,q:"Le combiner transforme Hadoop 1 et Hadoop 1 en Hadoop 2. Que faut-il retenir ?",o:["C'est une garantie du framework","C'est une agrégation locale facultative : le résultat doit rester correct même s'il n'est pas exécuté","Il remplace le reducer","Il trie les clés globalement"],a:1,e:"Le combiner réduit les données à transporter, mais c'est une optimisation, pas une garantie."},
+{ch:4,q:"Quelle règle s'applique au partitionneur ?",o:["Il répartit les clés au hasard entre les reducers","Toutes les valeurs d'une même clé doivent arriver au même reducer","Il envoie chaque valeur à tous les reducers","Il trie les valeurs avant le Map"],a:1,e:"Pour une agrégation complète : une même clé dans un seul reducer, donc un seul fichier de sortie."},
+{ch:4,q:"Que dit le cours des limites de HDFS ?",o:["Il est adapté à tous les usages","Beaucoup de petits fichiers augmentent les métadonnées à gérer en mémoire","Il ne sait pas répliquer les blocs","Il refuse les gros fichiers"],a:1,e:"Petits fichiers, échanges réseau et réplication coûteuse, et faible latence : HDFS convient aux grands fichiers et aux parcours séquentiels."},
+{ch:4,q:"Dans l'écosystème Hadoop, à quoi sert Hive ?",o:["À collecter des journaux","À interroger des données distribuées avec HiveQL, un langage proche de SQL","À transporter des événements","À orchestrer des workflows"],a:1,e:"Hive donne une organisation logique en tables et un langage proche de SQL ; Flume collecte, Kafka transporte, Oozie orchestre."},
+{ch:5,q:"Que remplace Spark ?",o:["Tout Hadoop","MapReduce, le moteur de traitement, mais pas HDFS ni YARN","HDFS uniquement","YARN uniquement"],a:1,e:"Spark ne remplace pas tout Hadoop : il remplace MapReduce, le moteur de calcul."},
+{ch:5,q:"Que veut dire RDD ?",o:["Rapid Distributed Data","Resilient Distributed Dataset","Relational Data Driver","Replicated Disk Dataset"],a:1,e:"Resilient Distributed Dataset : distribué, immuable, résilient."},
+{ch:5,q:"Quelle est la différence entre une transformation et une action ?",o:["Une transformation calcule tout de suite, une action attend","Une transformation renvoie un nouveau RDD sans rien calculer, une action déclenche le calcul","Une action renvoie un RDD","Il n'y a pas de différence"],a:1,e:"Spark note seulement les transformations ; le calcul a lieu à l'action."},
+{ch:5,q:"Qu'est-ce que l'évaluation paresseuse ?",o:["Spark calcule à chaque ligne lue","Tu lis et tu filtres sans calcul : le calcul n'a lieu qu'à l'action","Spark attend une heure avant de calculer","Spark relit le disque à chaque étape"],a:1,e:"Même sur un téraoctet, les transformations s'exécutent instantanément parce que Spark ne fait que noter le plan."},
+{ch:5,q:"Combien d'étapes compte un job Spark ?",o:["Toujours une seule","Le nombre de shuffles plus un","Le nombre de partitions","Le nombre d'actions"],a:1,e:"Chaque shuffle coupe le job en deux : étapes = shuffles + 1."},
+{ch:5,q:"Comment Spark protège-t-il ses données perdues ?",o:["En copiant chaque partition trois fois, comme HDFS","Par le lignage : il recalcule seulement la partition perdue depuis les données d'origine","En sauvegardant sur un disque externe","Il ne les protège pas"],a:1,e:"Rien n'est copié à l'avance : chaque RDD mémorise ses transformations et on recalcule ce qui est perdu."},
+{ch:5,q:"À quoi sert le cache dans Spark ?",o:["À copier les données sur HDFS","À ne pas recalculer entre plusieurs actions","À accélérer le shuffle","À compresser les fichiers Parquet"],a:1,e:"Le premier count remplit le cache, les actions suivantes lisent le cache ; unpersist libère la mémoire."},
+{ch:5,q:"Pourquoi préférer reduceByKey à groupByKey ?",o:["Il donne un résultat différent","Il agrège d'abord dans chaque partition et n'envoie qu'une paire par clé au shuffle","Il ne fait pas de shuffle","Il tient forcément en mémoire"],a:1,e:"C'est le combiner de MapReduce appliqué automatiquement ; groupByKey envoie toutes les paires et construit une liste par clé en mémoire."},
+{ch:5,q:"Quelle est la différence entre CSV et Parquet ?",o:["CSV est stocké par colonne, Parquet par ligne","CSV et JSON sont stockés par ligne, Parquet par colonne","Les deux sont stockés par colonne","Parquet ne stocke pas de texte"],a:1,e:"Un CSV oblige à lire toutes les colonnes ; un Parquet ne lit que les colonnes utiles."},
+{ch:5,q:"Quand Spark utilise-t-il une jointure par diffusion (broadcast join) ?",o:["Quand les deux tables sont énormes","Quand une table est petite : il en envoie une copie à chaque exécuteur, la grosse table ne bouge pas","Quand il n'y a pas de clé de jointure","Quand le cluster est saturé"],a:1,e:"Par défaut les deux tables sont redistribuées par la clé ; sous 10 mégaoctets, Spark choisit seul la diffusion."},
+{ch:1,q:"Quelle est la question piège que le cours signale d'entrée ?",o:["Croire que le Big Data n'est qu'un gros fichier","Croire que le Big Data est réservé aux grandes entreprises","Croire que le Big Data remplace le SQL","Croire que le Big Data est un logiciel"],a:0,e:"Le cours insiste : le Big Data n'est pas un gros fichier, ce n'est pas une question de taille."},
+{ch:1,q:"Pourquoi le cours dit-il que la définition du Big Data n'est pas absolue ?",o:["Parce qu'elle change chaque année","Parce qu'elle dépend du contexte, du temps et des ressources disponibles","Parce qu'elle dépend du pays","Parce qu'elle dépend du langage de programmation"],a:1,e:"Le résultat dépend du contexte : ce qui est « big » pour une équipe ne l'est pas pour une autre."},
+{ch:1,q:"Quel exemple illustre la variété dans le cours ?",o:["Trois formats différents : une table, du JSON, du texte libre","Trois tailles de fichiers","Trois vitesses de réseau","Trois serveurs identiques"],a:0,e:"La variété, ce sont des formats et des structures différents qu'il faut réunir et relier."},
+{ch:1,q:"Que faut-il faire quand les données arrivent de sources différentes ?",o:["Les convertir toutes au même format avant de les stocker","Réunir les sources et trouver les champs qui les relient","Les supprimer si elles ne sont pas structurées","Les stocker séparément sans jamais les croiser"],a:1,e:"C'est le travail de la variété : réunir les sources et trouver les champs qui permettent de les relier."},
+{ch:1,q:"Que veut dire « traiter dans le délai nécessaire à l'action » ?",o:["Traiter le plus vite possible, sans objectif","Traiter assez vite pour que le résultat serve encore à décider","Traiter la nuit quand les serveurs sont libres","Traiter une fois par an"],a:1,e:"C'est la vélocité : la vitesse d'arrivée et de traitement, au service de l'action."},
+{ch:1,q:"Que faut-il faire des données avant de calculer, du point de vue de la véracité ?",o:["Les compresser","Les contrôler","Les dupliquer","Les archiver"],a:1,e:"Commandes en double, montants manquants, dates fausses : on contrôle avant de calculer."},
+{ch:1,q:"Que faut-il définir avant de collecter, du point de vue de la valeur ?",o:["La décision à prendre","Le format de stockage","Le nombre de serveurs","Le langage de requête"],a:0,e:"La valeur, c'est l'utilité pour décider : on définit la décision avant de collecter."},
+{ch:1,q:"Le cours dit : « si tu ne retiens qu'une chose, c'est ça ». De quoi parle-t-il ?",o:["Des trois structures de données","De la liste des 5 V","Des quatre métiers","Des applications"],a:1,e:"Volume, variété, vélocité, véracité, valeur : c'est la base du chapitre."},
+{ch:1,q:"Quel est le vocabulaire exact des trois structures de données ?",o:["Structurées, semi-structurées, non structurées","Simples, complexes, mixtes","Tables, fichiers, flux","SQL, NoSQL, NewSQL"],a:0,e:"Structurées, semi-structurées, non structurées : trois structures, trois façons de décrire les données."},
+{ch:1,q:"Une image, un audio, un texte libre : c'est quel type de données ?",o:["Structurées","Semi-structurées","Non structurées","Répliquées"],a:2,e:"Ni lignes ni colonnes : ce sont des données non structurées."},
+{ch:1,q:"Le cours dit « même données, quatre métiers ». Que fait le Big Data lui-même ?",o:["Il prédit une probabilité","Il stocke et traite à l'échelle requise","Il fait des tableaux de bord","Il regroupe les clients par comportement"],a:1,e:"Le Big Data stocke et traite à l'échelle ; la BI met en tableau de bord, le Data Mining regroupe, le Machine Learning prédit."},
+{ch:1,q:"Quel exemple le cours donne-t-il pour la Business Intelligence ?",o:["Les ventes mensuelles dans un tableau de bord","Un modèle qui prédit une probabilité de retour","Des groupes de clients au comportement proche","Le stockage de plusieurs téraoctets"],a:0,e:"La BI, c'est le tableau de bord des ventes mensuelles."},
+{ch:1,q:"Quel exemple le cours donne-t-il pour le Data Mining ?",o:["Un tableau de bord mensuel","Des groupes de clients au comportement proche","Un modèle de prédiction","Un cluster de machines"],a:1,e:"Le Data Mining fait apparaître des groupes de clients au comportement proche."},
+{ch:1,q:"Selon le cours, que se passe-t-il si le Big Data va sans l'intelligence artificielle ?",o:["Il sert à peu de chose","Il devient plus rapide","Il remplace la BI","Il coûte moins cher"],a:0,e:"Le cours est direct : sans l'IA, le Big Data ne sert pas à grand-chose, et pour l'IA il faut de grands ensembles de données."},
+{ch:1,q:"Quelles sont les trois lignes qui opposent approche classique et approche Big Data ?",o:["Un serveur puissant contre un cluster de machines ordinaires ; les données vont vers le calcul contre le calcul va vers les données ; schéma avant l'écriture contre schéma à la lecture","Un serveur contre deux serveurs ; SQL contre NoSQL ; fichier contre base","Le cloud contre le local ; le coût contre la vitesse ; le disque contre la mémoire","Un langage contre un autre ; un format contre un autre ; un pays contre un autre"],a:0,e:"Les trois oppositions du cours : la machine, le sens du déplacement, et le moment où le schéma est appliqué."},
+{ch:1,q:"Dans l'approche classique, quand le schéma est-il défini ?",o:["Avant l'écriture des données","À la lecture des données","Jamais","Uniquement à la suppression"],a:0,e:"Approche classique : schéma défini avant l'écriture ; approche Big Data : schéma appliqué à la lecture."},
+{ch:1,q:"Quels domaines d'application le cours cite-t-il, en plus de la santé et de la banque ?",o:["Commerce, transport, énergie, télécoms","Agriculture, pêche, forêt","Édition, musique, cinéma","Aéronautique, spatial, défense"],a:0,e:"Santé, banque et assurance pour la fraude, puis commerce, transport, énergie et télécoms."},
+{ch:1,q:"Que retient le cours de l'approche Big Data en matière de machines ?",o:["Un serveur unique très puissant","Un cluster de machines ordinaires","Un supercalculateur","Une seule machine virtuelle"],a:1,e:"Un cluster de machines ordinaires, à l'opposé du serveur puissant de l'approche classique."},
+{ch:2,q:"Quelles sont les trois choses que le cours dit d'un système distribué ?",o:["Chaque nœud a ses propres ressources, les nœuds échangent par le réseau, les données ou les tâches sont réparties","Chaque nœud partage la même mémoire, le réseau est optionnel, les données sont centralisées","Les nœuds sont identiques, le réseau est rapide, les données sont copiées","Les nœuds sont autonomes, sans réseau, avec un seul disque"],a:0,e:"Ressources propres à chaque nœud, échanges par le réseau, répartition des données ou des tâches."},
+{ch:2,q:"Comment appelle-t-on un ensemble de nœuds reliés et administrés ensemble ?",o:["Un cluster","Un rack","Un shard","Un lac de données"],a:0,e:"Quand ces nœuds sont reliés et administrés ensemble, ça s'appelle un cluster."},
+{ch:2,q:"Quelle question du prof suit l'exemple guidé des quatre nœuds ?",o:["Est-ce que ce serait aussi facile si chaque nœud devait recevoir ses données ?","Combien coûte un cluster de quatre nœuds ?","Combien de disques faut-il par nœud ?","Peut-on le faire sans réseau ?"],a:0,e:"La réponse est non, et c'est justement la diapo suivante : le réseau compte."},
+{ch:2,q:"Quelles sont les quatre tâches du maître dans le modèle maître et travailleur ?",o:["Répartir les données et les tâches, coordonner l'exécution, rassembler les résultats, détecter les erreurs et les pannes","Stocker les blocs, exécuter les calculs, compresser, archiver","Facturer, superviser, sauvegarder, redémarrer","Lire, écrire, trier, fusionner"],a:0,e:"Le maître répartit, coordonne, rassemble et détecte ; les travailleurs stockent et exécutent."},
+{ch:2,q:"Pourquoi le réseau compte-t-il autant dans un système distribué ?",o:["Parce qu'il est plus rapide que la mémoire","Parce qu'il est beaucoup plus lent que la mémoire","Parce qu'il consomme de l'électricité","Parce qu'il est payant"],a:1,e:"Le réseau est beaucoup plus lent que la mémoire : c'est ce qui limite le gain du parallélisme."},
+{ch:2,q:"Que se passe-t-il si chaque nœud passe plus de temps à envoyer ses données qu'à les analyser ?",o:["Le gain du parallélisme diminue","Le gain augmente","Le calcul devient exact","Le disque devient inutile"],a:0,e:"C'est exactement l'argument du cours pour expliquer la localité."},
+{ch:2,q:"Quelle est la définition de la scalabilité dans le cours ?",o:["La capacité d'un système à faire face à une augmentation de données, de traitement ou d'utilisateurs","La capacité à compresser les données","La capacité à redémarrer après une panne","La capacité à changer de langage"],a:0,e:"Plus de données, plus de traitement ou plus d'utilisateurs : le système doit continuer à répondre."},
+{ch:2,q:"Quel exemple de scalabilité le cours donne-t-il ?",o:["Une application qui traite 10 000 événements par minute doit continuer à répondre si la charge augmente","Un site qui reçoit un visiteur par jour","Une base de 10 lignes","Un cluster de deux machines"],a:0,e:"L'exemple du cours : 10 000 événements par minute, et il faut que ça tienne."},
+{ch:2,q:"Quelle est la définition du partitionnement ?",o:["Conserver plusieurs copies d'une donnée","Diviser un ensemble de données en plusieurs sous-ensembles","Compresser les données","Trier les données par clé"],a:1,e:"Partitionnement : diviser un ensemble de données en plusieurs sous-ensembles, répartis sur les nœuds."},
+{ch:2,q:"Quel est l'avantage du partitionnement par plage, selon le cours ?",o:["Une requête sur un seul mois ne lit qu'une seule partition","Il évite tout transfert réseau","Il copie les données trois fois","Il supprime le besoin d'index"],a:0,e:"Par mois : janvier, février, mars. Une requête sur un mois ne lit qu'une partition."},
+{ch:2,q:"Dans le hachage, sur quel nœud va l'identifiant 108 avec quatre nœuds ?",o:["Le nœud 0","Le nœud 1","Le nœud 2","Le nœud 3"],a:0,e:"108 modulo 4 donne 0 ; et chaque nœud reçoit deux clients, la charge est équilibrée."},
+{ch:2,q:"Quel exemple de skew le cours donne-t-il en plus des pays ?",o:["Le mois de décembre ou la période de Ramadan","Le mois de janvier","Les identifiants pairs","Les fichiers de moins d'un mégaoctet"],a:0,e:"Répartir par mois peut aussi créer du skew si décembre ou la période de Ramadan concentre l'activité."},
+{ch:2,q:"Quelle phrase le cours retient-il sur le skew ?",o:["Le gain apporté par de nouveaux nœuds dépend de la façon dont le travail est réparti","Le skew se corrige en ajoutant des disques","Le skew est une panne matérielle","Le skew ne concerne que les bases NoSQL"],a:0,e:"C'est la phrase à retenir : ajouter des nœuds ne sert à rien si le travail reste sur un seul."},
+{ch:2,q:"Que permet la réplication en plus de la tolérance aux pannes ?",o:["De meilleures performances, parce que plusieurs nœuds peuvent lire en parallèle","De réduire le stockage utilisé","D'éviter le partitionnement","De supprimer le maître"],a:0,e:"Deux précisions du cours : la réplication améliore aussi les performances, et son coût est un stockage multiplié."},
+{ch:2,q:"Quelle est la formule du coût de la réplication ?",o:["Stockage multiplié par le nombre de copies","Stockage divisé par le nombre de nœuds","Stockage plus le nombre de disques","Stockage multiplié par le nombre de racks"],a:0,e:"Le cours donne la formule : besoin de stockage multiplié par le nombre de copies."},
+{ch:2,q:"Quels sont les trois mécanismes de la tolérance aux pannes, dans l'ordre ?",o:["Détecter, relancer, reconstituer","Relancer, détecter, copier","Copier, trier, relancer","Détecter, compresser, archiver"],a:0,e:"Détecter par le heartbeat, relancer la tâche perdue sur un autre nœud, reconstituer les copies manquantes."},
+{ch:2,q:"Une analyse de 40 minutes sur une machine : combien de temps idéalement sur quatre machines ?",o:["10 minutes","20 minutes","40 minutes","160 minutes"],a:0,e:"Idéalement 10 minutes, mais en pratique plus, à cause de la répartition, des échanges et des étapes non parallélisables."},
+{ch:2,q:"Quelle phrase du prof résume le gain réel ?",o:["Quatre machines ne rendent pas nécessairement un traitement quatre fois plus rapide","Quatre machines font toujours quatre fois moins de temps","Le gain réel est toujours de 50 %","Le gain réel dépend du langage"],a:0,e:"C'est la phrase du cours, et elle tombe en question de cours."}
+];
+
+</script>
+<script>
+(function () {
+  var LETTRES = ["A", "B", "C", "D"];
+  var CHAP = {
+    1: "Chapitre I · Introduction au Big Data",
+    2: "Chapitre II · Architectures distribuées",
+    3: "Chapitre III · NoSQL",
+    4: "Chapitre IV · Hadoop",
+    5: "Chapitre V · Spark (bonus)"
+  };
+
+  var el = function (id) { return document.getElementById(id); };
+  var filtres = el("filtres"), compte = el("compte");
+  var prog = el("prog"), score = el("score"), qtext = el("qtext");
+  var options = el("options"), fb = el("fb"), next = el("next");
+  var review = el("review"), reviewTitle = el("reviewTitle");
+
+  var liste = [], i = 0, bonnes = 0, choix = null, phase = "start";
+
+  function nb(ch) {
+    return QUESTIONS.filter(function (q) { return q.ch === ch; }).length;
+  }
+
+  function bouton(titre, sous, action) {
+    var b = document.createElement("button");
+    b.className = "big";
+    b.textContent = titre + (sous ? " — " + sous : "");
+    b.addEventListener("click", action);
+    return b;
+  }
+
+  function dessineFiltres() {
+    filtres.innerHTML = "";
+    var tous = QUESTIONS.length;
+    filtres.appendChild(bouton("Tout le cours", tous + " questions", function () { demarre(0); }));
+    [1, 2, 3, 4, 5].forEach(function (ch) {
+      var n = nb(ch);
+      if (!n) return;
+      filtres.appendChild(bouton(CHAP[ch], n + " questions", function () { demarre(ch); }));
+    });
+    compte.textContent = "Une seule bonne réponse par question. Les corrections s'affichent au fur et à mesure.";
+  }
+
+  function demarre(ch) {
+    liste = QUESTIONS.filter(function (q) { return ch === 0 || q.ch === ch; });
+    i = 0; bonnes = 0; choix = null; phase = "quiz";
+    el("start").hidden = true; el("end").hidden = true; el("quiz").hidden = false;
+    affiche();
+  }
+
+  function affiche() {
+    var q = liste[i];
+    choix = null;
+    prog.textContent = "Question " + (i + 1) + " / " + liste.length;
+    score.textContent = bonnes + (bonnes > 1 ? " bonnes réponses" : " bonne réponse");
+    qtext.textContent = q.q;
+    options.innerHTML = "";
+    fb.hidden = true; fb.className = "fb"; fb.innerHTML = "";
+    next.hidden = true;
+    q.o.forEach(function (texte, k) {
+      var b = document.createElement("button");
+      b.className = "opt";
+      b.innerHTML = '<span class="letter">' + LETTRES[k] + "</span><span>" + texte + "</span>";
+      b.addEventListener("click", function () { repond(k, b); });
+      options.appendChild(b);
+    });
+  }
+
+  function repond(k, b) {
+    if (choix !== null) return;
+    choix = k;
+    var q = liste[i];
+    var justes = options.querySelectorAll("button");
+    for (var j = 0; j < justes.length; j++) {
+      justes[j].disabled = true;
+      if (j === q.a) justes[j].classList.add("good");
+      if (j === k && k !== q.a) justes[j].classList.add("bad");
+    }
+    var ok = k === q.a;
+    q.ok = ok;
+    if (ok) bonnes++;
+    score.textContent = bonnes + (bonnes > 1 ? " bonnes réponses" : " bonne réponse");
+    fb.hidden = false;
+    fb.className = "fb " + (ok ? "good" : "bad");
+    fb.innerHTML = "<b>" + (ok ? "Bonne réponse" : "Réponse fausse, la bonne était " + LETTRES[q.a]) + "</b>" + q.e;
+    next.hidden = false;
+    next.textContent = i + 1 < liste.length ? "Question suivante" : "Voir mon score";
+  }
+
+  next.addEventListener("click", function () {
+    if (i + 1 < liste.length) { i++; affiche(); }
+    else termine();
+  });
+
+  function termine() {
+    phase = "end";
+    el("quiz").hidden = true; el("end").hidden = false;
+    el("final").textContent = bonnes + " / " + liste.length;
+    var pct = Math.round((bonnes / liste.length) * 100);
+    el("finalSub").textContent = pct + " % de bonnes réponses.";
+    var faux = [];
+    liste.forEach(function (q, idx) {
+      if (!q.ok) faux.push({ q: q, n: idx + 1 });
+    });
+    review.innerHTML = "";
+    var rates = liste.filter(function (q) { return !q.ok; });
+    if (!rates.length) {
+      reviewTitle.textContent = "Rien à revoir";
+      review.innerHTML = '<li class="hint">Toutes les réponses sont justes. Tu peux recommencer avec un autre chapitre.</li>';
+      return;
+    }
+    reviewTitle.textContent = "À revoir (" + rates.length + ")";
+    liste.forEach(function (q) {
+      if (q.ok) return;
+      var li = document.createElement("li");
+      li.innerHTML = '<div class="q">' + q.q + "</div>" +
+        '<div class="a">' + LETTRES[q.a] + ". " + q.o[q.a] + "</div>" +
+        '<div class="e">' + q.e + "</div>";
+      review.appendChild(li);
+    });
+  }
+
+  el("restart").addEventListener("click", function () {
+    el("end").hidden = true; el("quiz").hidden = true; el("start").hidden = false;
+    dessineFiltres();
+  });
+
+  dessineFiltres();
+})();
+</script>
+</body>
+</html>
